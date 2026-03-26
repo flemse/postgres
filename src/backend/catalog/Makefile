@@ -48,6 +48,7 @@ OBJS = \
 	pg_type.o \
 	storage.o \
 	toasting.o
+	pg_workload_identity.o \
 
 include $(top_srcdir)/src/backend/common.mk
 

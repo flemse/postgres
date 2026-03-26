@@ -2014,6 +2014,13 @@
 
 # OIDS 900 - 999
 
+{ oid => '9950', descr => 'create or update a workload identity mapping',
+  proname => 'pg_create_workload_identity', prorettype => 'void',
+  proargtypes => 'text text text text',
+  prosrc => 'pg_create_workload_identity', prolang => 'c',
+  provolatile => 'v', proisstrict => 't', proparallel => 'u',
+  pronamespace => 'PG_CATALOG_NAMESPACE' },
+
 { oid => '940', descr => 'modulus',
   proname => 'mod', prorettype => 'int2', proargtypes => 'int2 int2',
   prosrc => 'int2mod' },

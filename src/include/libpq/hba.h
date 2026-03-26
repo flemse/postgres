@@ -40,7 +40,8 @@ typedef enum UserAuth
 	uaRADIUS,
 	uaPeer,
 	uaOAuth,
-#define USER_AUTH_LAST uaOAuth	/* Must be last value of this enum */
+	uaWorkloadIdentity,
+#define USER_AUTH_LAST uaWorkloadIdentity	/* Must be last value of this enum */
 } UserAuth;
 
 /*

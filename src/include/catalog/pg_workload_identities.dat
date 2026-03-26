@@ -1,0 +1,5 @@
+# pg_workload_identities.dat
+# Initial contents of the pg_workload_identities system catalog.
+# This file is intentionally left empty; entries are added via pg_create_workload_identity().
+[
+]

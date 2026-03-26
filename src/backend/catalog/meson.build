@@ -35,6 +35,7 @@ backend_sources += files(
   'pg_type.c',
   'storage.c',
   'toasting.c',
+  'pg_workload_identity.c',
 )
 
 
