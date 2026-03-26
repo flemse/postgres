@@ -5,15 +5,15 @@ This plan outlines the steps to add a new authentication method to PostgreSQL ca
 
 ## Todo List
 
-- [ ] 1. Design system catalog table for workload identities
+- [x] 1. Design system catalog table for workload identities
     - Table: `pg_workload_identities`
     - Columns: `username`, `subregex`, `issuer`, `audience`
-- [ ] 2. Implement SQL function `pg_create_workload_identity(username, subregex, issuer, audience)`
+- [x] 2. Implement SQL function `pg_create_workload_identity(username, subregex, issuer, audience)`
     - Inserts or updates entries in `pg_workload_identities`
     - Input validation (regex, URL, etc.)
-- [ ] 3. Add catalog table to system initialization and upgrade scripts
+- [x] 3. Add catalog table to system initialization and upgrade scripts
     - Ensure table is created in new and upgraded clusters
-- [ ] 4. Implement new authentication method: `workload_identity`
+- [x] 4. Implement new authentication method: `workload_identity`
     - Add to `pg_hba.conf` as a valid auth method
     - Add method handler in backend (e.g., `src/backend/libpq/auth-workload-identity.c`)
 - [ ] 5. Implement token validation logic
