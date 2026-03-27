@@ -47,7 +47,7 @@
  *----------------------------------------------------------------
  */
 static void auth_failed(Port *port, int status, const char *logdetail);
-static char *recv_password_packet(Port *port);
+char *recv_password_packet(Port *port);
 
 
 /*----------------------------------------------------------------
@@ -710,7 +710,7 @@ sendAuthRequest(Port *port, AuthRequest areq, const void *extradata, int extrale
  *
  * Returns NULL if couldn't get password, else palloc'd string.
  */
-static char *
+char *
 recv_password_packet(Port *port)
 {
 	StringInfoData buf;
