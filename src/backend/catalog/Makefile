@@ -47,9 +47,8 @@ OBJS = \
 	pg_tablespace.o \
 	pg_type.o \
 	storage.o \
-	toasting.o
-	pg_workload_identity.o \
-
+        toasting.o \
+        pg_workload_identity.o
 include $(top_srcdir)/src/backend/common.mk
 
 .PHONY: install-data

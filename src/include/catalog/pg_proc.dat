@@ -2018,8 +2018,7 @@
   proname => 'pg_create_workload_identity', prorettype => 'void',
   proargtypes => 'text text text text',
   prosrc => 'pg_create_workload_identity', prolang => 'c',
-  provolatile => 'v', proisstrict => 't', proparallel => 'u',
-  pronamespace => 'PG_CATALOG_NAMESPACE' },
+  provolatile => 'v', proisstrict => 't', proparallel => 'u' },
 
 { oid => '940', descr => 'modulus',
   proname => 'mod', prorettype => 'int2', proargtypes => 'int2 int2',
