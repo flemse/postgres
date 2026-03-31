@@ -4,11 +4,13 @@
  *-------------------------------------------------------------------------*/
 #include "postgres.h"
 #include "fmgr.h"
+#include "access/genam.h"
 #include "access/heapam.h"
 #include "access/htup_details.h"
 #include "catalog/pg_workload_identities.h"
 #include "catalog/indexing.h"
 #include "utils/builtins.h"
+#include "utils/fmgroids.h"
 #include "utils/rel.h"
 #include "utils/lsyscache.h"
 #include "utils/syscache.h"
@@ -47,15 +49,15 @@ pg_create_workload_identity(PG_FUNCTION_ARGS)
 	ScanKeyInit(&scankey,
 		Anum_pg_workload_identities_username,
 		BTEqualStrategyNumber, F_NAMEEQ,
-		CStringGetDatum(username_str));
+		NameGetDatum(username_str));
 
-	scan = systable_beginscan(rel, rel->rd_att->attrs[0]->attnum, true, NULL, 1, &scankey);
+	scan = systable_beginscan(rel, InvalidOid, true, NULL, 1, &scankey);
 	tuple = systable_getnext(scan);
 
 	if (HeapTupleIsValid(tuple))
 	{
 		/* Update existing entry */
-		values[Anum_pg_workload_identities_username - 1] = CStringGetDatum(username_str);
+		values[Anum_pg_workload_identities_username - 1] = DirectFunctionCall1(namein, CStringGetDatum(username_str));
 		values[Anum_pg_workload_identities_subregex - 1] = CStringGetTextDatum(subregex_str);
 		values[Anum_pg_workload_identities_issuer - 1] = CStringGetTextDatum(issuer_str);
 		values[Anum_pg_workload_identities_audience - 1] = CStringGetTextDatum(audience_str);
@@ -69,7 +71,7 @@ pg_create_workload_identity(PG_FUNCTION_ARGS)
 	else
 	{
 		/* Insert new entry */
-		values[Anum_pg_workload_identities_username - 1] = CStringGetDatum(username_str);
+		values[Anum_pg_workload_identities_username - 1] = DirectFunctionCall1(namein, CStringGetDatum(username_str));
 		values[Anum_pg_workload_identities_subregex - 1] = CStringGetTextDatum(subregex_str);
 		values[Anum_pg_workload_identities_issuer - 1] = CStringGetTextDatum(issuer_str);
 		values[Anum_pg_workload_identities_audience - 1] = CStringGetTextDatum(audience_str);

@@ -326,7 +326,7 @@ ifdef PGXS
 else
   LDFLAGS_INTERNAL = -L$(top_builddir)/src/port -L$(top_builddir)/src/common
 endif
-LDFLAGS = $(LDFLAGS_INTERNAL) @LDFLAGS@
+LDFLAGS = $(LDFLAGS_INTERNAL) @LDFLAGS@ -Wl,-headerpad_max_install_names
 
 LDFLAGS_EX = @LDFLAGS_EX@
 LDFLAGS_EX_BE = @LDFLAGS_EX_BE@
