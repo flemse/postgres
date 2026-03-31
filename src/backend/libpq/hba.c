@@ -117,7 +117,9 @@ static const char *const UserAuthName[] =
 	"radius",
 	"peer",
 	"oauth",
+#ifdef USE_WORKLOAD_IDENTITY
 	"workload_identity",
+#endif
 };
 
 /*
@@ -1749,8 +1751,10 @@ parse_hba_line(TokenizedAuthLine *tok_line, int elevel)
 		parsedline->auth_method = uaRADIUS;
 	else if (strcmp(token->string, "oauth") == 0)
 		parsedline->auth_method = uaOAuth;
+#ifdef USE_WORKLOAD_IDENTITY
 	else if (strcmp(token->string, "workload_identity") == 0)
 		parsedline->auth_method = uaWorkloadIdentity;
+#endif
 	else
 	{
 		ereport(elevel,

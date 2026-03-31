@@ -69,8 +69,10 @@ OBJS = \
 LIBS := $(filter-out -lpgport -lpgcommon, $(LIBS))
 # The backend conditionally needs libraries that most executables don't need.
 LIBS += $(LDAP_LIBS_BE) $(ICU_LIBS) $(LIBURING_LIBS)
-# Workload identity support
+# Workload identity support (optional)
+ifdef USE_WORKLOAD_IDENTITY
 LIBS += -L/opt/homebrew/opt/jansson/lib -L/opt/homebrew/opt/libjwt/lib -ljansson -ljwt -lcurl
+endif
 
 # The backend doesn't need everything that's in LIBS, however
 LIBS := $(filter-out -lreadline -ledit -ltermcap -lncurses -lcurses, $(LIBS))
