@@ -71,7 +71,9 @@ LIBS := $(filter-out -lpgport -lpgcommon, $(LIBS))
 LIBS += $(LDAP_LIBS_BE) $(ICU_LIBS) $(LIBURING_LIBS)
 # Workload identity support (optional)
 ifdef USE_WORKLOAD_IDENTITY
-LIBS += -L/opt/homebrew/opt/jansson/lib -L/opt/homebrew/opt/libjwt/lib -ljansson -ljwt -lcurl
+# Try to use pkg-config to find libraries, fall back to standard linking
+WORKLOAD_IDENTITY_LIBS := $(shell pkg-config --libs jansson libjwt libcurl 2>/dev/null || echo "-ljansson -ljwt -lcurl")
+LIBS += $(WORKLOAD_IDENTITY_LIBS)
 endif
 
 # The backend doesn't need everything that's in LIBS, however

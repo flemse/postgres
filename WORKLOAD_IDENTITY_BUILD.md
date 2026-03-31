@@ -14,9 +14,39 @@ When workload identity support is **enabled**, the following external libraries 
 - **libjwt** - JWT parsing and validation library  
 - **libcurl** - HTTP client for OIDC discovery
 
-On macOS with Homebrew:
+### Installing Dependencies
+
+The build system uses `pkg-config` to automatically detect library paths. Make sure the libraries are installed and `pkg-config` can find them:
+
+**On macOS with Homebrew:**
 ```bash
-brew install jansson libjwt curl
+brew install jansson libjwt curl pkg-config
+```
+
+**On Debian/Ubuntu:**
+```bash
+sudo apt-get install libjansson-dev libjwt-dev libcurl4-openssl-dev pkg-config
+```
+
+**On RHEL/CentOS/Fedora:**
+```bash
+sudo dnf install jansson-devel libjwt-devel libcurl-devel pkgconfig
+```
+
+**On Alpine Linux:**
+```bash
+apk add jansson-dev libjwt-dev curl-dev pkgconfig
+```
+
+### Manual Library Paths
+
+If `pkg-config` is not available or the libraries are in non-standard locations, you can set environment variables:
+
+```bash
+export PKG_CONFIG_PATH="/path/to/lib/pkgconfig:$PKG_CONFIG_PATH"
+# OR manually specify paths:
+export CPPFLAGS="-I/path/to/include $CPPFLAGS"
+export LDFLAGS="-L/path/to/lib $LDFLAGS"
 ```
 
 ## Building WITH Workload Identity Support (Default)
@@ -121,13 +151,22 @@ You compiled with `USE_WORKLOAD_IDENTITY=1` but the libraries are not installed.
 The PostgreSQL binary was compiled without `USE_WORKLOAD_IDENTITY`. Rebuild with the flag set.
 
 ### "cannot find -ljansson" (or -ljwt, -lcurl)
-The libraries are not in the expected location. Update the paths in:
-- `src/backend/libpq/Makefile` (CPPFLAGS and SHLIB_LINK)
-- `src/backend/Makefile` (LIBS)
+The libraries are not installed or not in the library search path.
 
-Or set them via environment variables:
+**Solution 1:** Install the libraries (see Dependencies section above)
+
+**Solution 2:** Help `pkg-config` find them:
 ```bash
-export CPPFLAGS="-I/path/to/include"
-export LDFLAGS="-L/path/to/lib"
+export PKG_CONFIG_PATH="/path/to/lib/pkgconfig:$PKG_CONFIG_PATH"
 make USE_WORKLOAD_IDENTITY=1
 ```
+
+**Solution 3:** Manually specify paths:
+```bash
+export CPPFLAGS="-I/path/to/include $CPPFLAGS"
+export LDFLAGS="-L/path/to/lib $LDFLAGS"
+make USE_WORKLOAD_IDENTITY=1
+```
+
+### "Package jansson was not found" (pkg-config error)
+This is normal if the libraries are in standard system paths. The Makefile will fall back to `-ljansson -ljwt -lcurl` which should work if the libraries are installed.

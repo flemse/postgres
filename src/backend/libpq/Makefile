@@ -14,8 +14,16 @@ include $(top_builddir)/src/Makefile.global
 
 # Workload identity support (optional - comment out to build without these dependencies)
 ifdef USE_WORKLOAD_IDENTITY
-override CPPFLAGS := -I/opt/homebrew/opt/jansson/include -I/opt/homebrew/opt/libjwt/include -DUSE_WORKLOAD_IDENTITY $(CPPFLAGS)
-SHLIB_LINK += -L/opt/homebrew/opt/jansson/lib -L/opt/homebrew/opt/libjwt/lib -ljansson -ljwt -lcurl
+# Try to use pkg-config to find libraries, fall back to standard paths
+JANSSON_CFLAGS := $(shell pkg-config --cflags jansson 2>/dev/null || echo "")
+JANSSON_LIBS := $(shell pkg-config --libs jansson 2>/dev/null || echo "-ljansson")
+LIBJWT_CFLAGS := $(shell pkg-config --cflags libjwt 2>/dev/null || echo "")
+LIBJWT_LIBS := $(shell pkg-config --libs libjwt 2>/dev/null || echo "-ljwt")
+LIBCURL_CFLAGS := $(shell pkg-config --cflags libcurl 2>/dev/null || echo "")
+LIBCURL_LIBS := $(shell pkg-config --libs libcurl 2>/dev/null || echo "-lcurl")
+
+override CPPFLAGS := $(JANSSON_CFLAGS) $(LIBJWT_CFLAGS) $(LIBCURL_CFLAGS) -DUSE_WORKLOAD_IDENTITY $(CPPFLAGS)
+SHLIB_LINK += $(JANSSON_LIBS) $(LIBJWT_LIBS) $(LIBCURL_LIBS)
 endif
 
 # be-fsstubs is here for historical reasons, probably belongs elsewhere

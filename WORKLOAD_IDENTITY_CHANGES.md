@@ -12,9 +12,13 @@ Added conditional compilation support to make the workload identity authenticati
 - Wrapped jansson/libjwt/libcurl includes and libraries in `ifdef USE_WORKLOAD_IDENTITY`
 - Made `auth-workload-identity.o` and `workload_identity_token.o` conditional objects
 - Added `-DUSE_WORKLOAD_IDENTITY` to CPPFLAGS when enabled
+- **Uses `pkg-config` for platform-independent library detection**
+- Falls back to standard library names if `pkg-config` is unavailable
 
 #### `src/backend/Makefile`
 - Wrapped workload identity library linking in `ifdef USE_WORKLOAD_IDENTITY`
+- **Uses `pkg-config` for platform-independent library detection**
+- Falls back to standard library names if `pkg-config` is unavailable
 
 ### 2. Source Code Changes
 
