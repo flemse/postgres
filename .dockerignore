@@ -1,0 +1,50 @@
+# Git files
+.git
+.gitignore
+.gitattributes
+.github
+
+# Build artifacts (IMPORTANT: exclude cross-platform incompatible files)
+**/*.o
+**/*.a
+**/*.so
+**/*.so.*
+**/*.dylib
+**/*.dll
+**/*.exe
+**/config.log
+**/config.status
+**/config.cache
+**/autom4te.cache
+**/*.gcda
+**/*.gcno
+**/*.gcov
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Claude files
+.claude
+
+# Documentation (keep only essential)
+doc/src/sgml/html
+doc/src/sgml/man*
+
+# Test results
+tmp_check
+*.diffs
+
+# Local configuration
+GNUmakefile
+
+# Workload identity notes (not needed in image)
+workload_identity_*.md
+WORKLOAD_IDENTITY_*.md
+
+# Development notes
+*.md.backup
