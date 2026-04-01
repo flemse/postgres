@@ -3,7 +3,8 @@
     "allow": [
       "Bash(make check-tests:*)",
       "Bash(find src/test/authentication/tmp_check -name *.log -type f -exec grep -l auth-workload-identity {})",
-      "Bash(2)"
+      "Bash(2)",
+      "Bash(docker build:*)"
     ]
   }
 }
