@@ -15,7 +15,9 @@
 #include "access/genam.h"
 #include "access/heapam.h"
 #include "access/htup_details.h"
+#include "access/relscan.h"
 #include "access/table.h"
+#include "access/tableam.h"
 #include "catalog/indexing.h"
 #include "catalog/pg_workload_identities.h"
 #include "libpq/auth-workload-identity.h"
@@ -24,23 +26,23 @@
 #include "utils/builtins.h"
 #include "utils/elog.h"
 #include "utils/fmgroids.h"
-#include "utils/lsyscache.h"
+#include "utils/rel.h"
+#include "utils/syscache.h"
 #include "workload_identity_token.h"
 
 int
 CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 {
 	char	   *jwt;
-	Relation	rel;
-	HeapTuple	tuple;
-	ScanKeyData	scankey;
-	SysScanDesc	scan;
 	char	   *issuer_str = NULL;
 	char	   *audience_str = NULL;
 	char	   *subregex_str = NULL;
 	wid_oidc_info_t oidc = {0};
 	wid_error_t	err;
 	int			result = STATUS_ERROR;
+	Datum		datum;
+	bool		isnull;
+	NameData	username;
 
 	/* Request the JWT from the client (sent in the password field) */
 	sendAuthRequest(port, AUTH_REQ_PASSWORD, NULL, 0);
@@ -50,43 +52,53 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 
 	/*
 	 * Look up the workload identity configuration row for this user in
-	 * pg_workload_identities.  We do a sequential scan because there is no
-	 * guaranteed index on the username column in the current catalog.
+	 * pg_workload_identities using a heap scan. We use a heap scan instead
+	 * of syscache because this lookup happens during authentication, before
+	 * MyDatabaseId is set. While the relcache is pre-loaded for shared
+	 * catalogs, syscache initialization appears to have issues at this stage.
 	 */
-	rel = table_open(WorkloadIdentityRelationId, AccessShareLock);
+	elog(DEBUG2, "auth-workload-identity: looking up user %s", port->user_name);
 
-	ScanKeyInit(&scankey,
-				1,					/* Anum_pg_workload_identities_username */
-				BTEqualStrategyNumber, F_NAMEEQ,
-				CStringGetDatum(port->user_name));
+	namestrcpy(&username, port->user_name);
 
-	scan = systable_beginscan(rel, InvalidOid, false, NULL, 1, &scankey);
-	tuple = systable_getnext(scan);
-
-	if (HeapTupleIsValid(tuple))
 	{
-		TupleDesc	desc = RelationGetDescr(rel);
-		bool		isnull;
-		Datum		d;
+		Relation	rel;
+		TableScanDesc scan;
+		HeapTuple	tmp_tuple;
+		TupleDesc	tupdesc;
 
-		/* subregex: attribute 2 */
-		d = heap_getattr(tuple, 2, desc, &isnull);
-		if (!isnull)
-			subregex_str = pstrdup(TextDatumGetCString(d));
+		rel = table_open(WorkloadIdentityRelationId, AccessShareLock);
+		tupdesc = RelationGetDescr(rel);
 
-		/* issuer: attribute 3 */
-		d = heap_getattr(tuple, 3, desc, &isnull);
-		if (!isnull)
-			issuer_str = pstrdup(TextDatumGetCString(d));
+		scan = table_beginscan_catalog(rel, 0, NULL);
+		while ((tmp_tuple = heap_getnext(scan, ForwardScanDirection)) != NULL)
+		{
+			Form_pg_workload_identities form = (Form_pg_workload_identities) GETSTRUCT(tmp_tuple);
 
-		/* audience: attribute 4 */
-		d = heap_getattr(tuple, 4, desc, &isnull);
-		if (!isnull)
-			audience_str = pstrdup(TextDatumGetCString(d));
+			if (namestrcmp(&form->username, NameStr(username)) == 0)
+			{
+				/* Extract the values */
+				datum = heap_getattr(tmp_tuple, Anum_pg_workload_identities_subregex,
+									 tupdesc, &isnull);
+				if (!isnull)
+					subregex_str = pstrdup(TextDatumGetCString(datum));
+
+				datum = heap_getattr(tmp_tuple, Anum_pg_workload_identities_issuer,
+									 tupdesc, &isnull);
+				if (!isnull)
+					issuer_str = pstrdup(TextDatumGetCString(datum));
+
+				datum = heap_getattr(tmp_tuple, Anum_pg_workload_identities_audience,
+									 tupdesc, &isnull);
+				if (!isnull)
+					audience_str = pstrdup(TextDatumGetCString(datum));
+
+				break;
+			}
+		}
+		table_endscan(scan);
+		table_close(rel, AccessShareLock);
 	}
-
-	systable_endscan(scan);
-	table_close(rel, AccessShareLock);
 
 	if (!issuer_str)
 	{

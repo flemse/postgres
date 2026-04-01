@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(make check-tests:*)"
+      "Bash(make check-tests:*)",
+      "Bash(find src/test/authentication/tmp_check -name *.log -type f -exec grep -l auth-workload-identity {})",
+      "Bash(2)"
     ]
   }
 }

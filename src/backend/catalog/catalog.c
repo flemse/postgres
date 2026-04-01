@@ -339,6 +339,7 @@ IsSharedRelation(Oid relationId)
 		relationId == SubscriptionNameIndexId ||
 		relationId == SubscriptionObjectIndexId ||
 		relationId == TablespaceNameIndexId ||
+		relationId == WorkloadIdentityUsernameIndexId ||
 		relationId == TablespaceOidIndexId)
 		return true;
 	/* These are their toast tables and toast indexes */
