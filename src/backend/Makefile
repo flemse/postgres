@@ -70,9 +70,7 @@ LIBS := $(filter-out -lpgport -lpgcommon, $(LIBS))
 # The backend conditionally needs libraries that most executables don't need.
 LIBS += $(LDAP_LIBS_BE) $(ICU_LIBS) $(LIBURING_LIBS)
 # Workload identity support (optional)
-ifdef USE_WORKLOAD_IDENTITY
-# Try to use pkg-config to find libraries, fall back to standard linking
-WORKLOAD_IDENTITY_LIBS := $(shell pkg-config --libs jansson libjwt libcurl 2>/dev/null || echo "-ljansson -ljwt -lcurl")
+ifeq ($(with_workload_identity), yes)
 LIBS += $(WORKLOAD_IDENTITY_LIBS)
 endif
 

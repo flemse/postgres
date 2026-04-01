@@ -19,7 +19,7 @@ m4_pattern_forbid(^PGAC_)dnl to catch undefined macros
 
 AC_INIT([PostgreSQL], [19devel], [pgsql-bugs@lists.postgresql.org], [], [https://www.postgresql.org/])
 
-m4_if(m4_defn([m4_PACKAGE_VERSION]), [2.69], [], [m4_fatal([Autoconf version 2.69 is required.
+m4_if(m4_defn([m4_PACKAGE_VERSION]), [2.73], [], [m4_fatal([Autoconf version 2.69 is required.
 Untested combinations of 'autoconf' and PostgreSQL versions are not
 recommended.  You can remove the check from 'configure.ac' but it is then
 your responsibility whether the result works or not.])])
@@ -961,6 +961,41 @@ PGAC_ARG_BOOL(with, ldap, no,
               [AC_DEFINE([USE_LDAP], 1, [Define to 1 to build with LDAP support. (--with-ldap)])])
 AC_MSG_RESULT([$with_ldap])
 AC_SUBST(with_ldap)
+
+
+#
+# Workload Identity
+#
+AC_MSG_CHECKING([whether to build with Workload Identity support])
+PGAC_ARG_BOOL(with, workload-identity, no,
+              [build with Workload Identity support],
+              [AC_DEFINE([USE_WORKLOAD_IDENTITY], 1, [Define to 1 to build with Workload Identity support. (--with-workload-identity)])])
+AC_MSG_RESULT([$with_workload_identity])
+AC_SUBST(with_workload_identity)
+
+if test "$with_workload_identity" = yes ; then
+  # We use pkg-config to find jansson, libjwt, and libcurl
+  WORKLOAD_IDENTITY_LIBS=""
+  
+  if pkg-config --exists jansson 2>/dev/null; then
+    WORKLOAD_IDENTITY_LIBS="$WORKLOAD_IDENTITY_LIBS $(pkg-config --libs jansson)"
+  else
+    WORKLOAD_IDENTITY_LIBS="$WORKLOAD_IDENTITY_LIBS -ljansson"
+  fi
+  
+  if pkg-config --exists libjwt 2>/dev/null; then
+    WORKLOAD_IDENTITY_LIBS="$WORKLOAD_IDENTITY_LIBS $(pkg-config --libs libjwt)"
+  else
+    WORKLOAD_IDENTITY_LIBS="$WORKLOAD_IDENTITY_LIBS -ljwt"
+  fi
+  
+  if pkg-config --exists libcurl 2>/dev/null; then
+    WORKLOAD_IDENTITY_LIBS="$WORKLOAD_IDENTITY_LIBS $(pkg-config --libs libcurl)"
+  else
+    WORKLOAD_IDENTITY_LIBS="$WORKLOAD_IDENTITY_LIBS -lcurl"
+  fi
+fi
+AC_SUBST(WORKLOAD_IDENTITY_LIBS)
 
 
 #

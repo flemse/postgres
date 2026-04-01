@@ -13,7 +13,7 @@ top_builddir = ../../..
 include $(top_builddir)/src/Makefile.global
 
 # Workload identity support (optional - comment out to build without these dependencies)
-ifdef USE_WORKLOAD_IDENTITY
+ifeq ($(with_workload_identity), yes)
 # Try to use pkg-config to find libraries, fall back to standard paths
 JANSSON_CFLAGS := $(shell pkg-config --cflags jansson 2>/dev/null || echo "")
 JANSSON_LIBS := $(shell pkg-config --libs jansson 2>/dev/null || echo "-ljansson")
@@ -44,7 +44,7 @@ OBJS = \
 	pqmq.o \
 	pqsignal.o
 
-ifdef USE_WORKLOAD_IDENTITY
+ifeq ($(with_workload_identity), yes)
 OBJS += auth-workload-identity.o workload_identity_token.o
 endif
 

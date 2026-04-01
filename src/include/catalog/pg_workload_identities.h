@@ -10,7 +10,7 @@
 #include "catalog/genbki.h"
 #include "catalog/pg_workload_identities_d.h"
 
-CATALOG(pg_workload_identities, 9000, WorkloadIdentityRelationId)
+CATALOG(pg_workload_identities, 9951, WorkloadIdentityRelationId) BKI_SHARED_RELATION
 {
     NameData    username;    /* PostgreSQL role name */
     text        subregex;    /* regex for token subject */
