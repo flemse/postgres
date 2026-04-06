@@ -36,20 +36,18 @@ pg_create_workload_identity(PG_FUNCTION_ARGS)
 	Datum values[Natts_pg_workload_identities];
 	bool nulls[Natts_pg_workload_identities] = {false};
 	bool replaces[Natts_pg_workload_identities] = {false};
-	bool isnull;
 	Oid relid = WorkloadIdentityRelationId;
+	ScanKeyData scankey;
+	SysScanDesc scan;
 
 	/* Open the catalog */
 	rel = table_open(relid, RowExclusiveLock);
 
 	/* Try to find existing entry for username */
-	ScanKeyData scankey;
-	SysScanDesc scan;
-
 	ScanKeyInit(&scankey,
 		Anum_pg_workload_identities_username,
 		BTEqualStrategyNumber, F_NAMEEQ,
-		NameGetDatum(username_str));
+		DirectFunctionCall1(namein, CStringGetDatum(username_str)));
 
 	scan = systable_beginscan(rel, InvalidOid, true, NULL, 1, &scankey);
 	tuple = systable_getnext(scan);

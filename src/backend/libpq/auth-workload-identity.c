@@ -44,11 +44,18 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 	bool		isnull;
 	NameData	username;
 
+	elog(LOG, "CheckWorkloadIdentityAuth: starting authentication for user=%s", port->user_name);
+
 	/* Request the JWT from the client (sent in the password field) */
 	sendAuthRequest(port, AUTH_REQ_PASSWORD, NULL, 0);
+	elog(DEBUG2, "CheckWorkloadIdentityAuth: password request sent, waiting for JWT");
 	jwt = recv_password_packet(port);
 	if (jwt == NULL)
+	{
+		elog(LOG, "CheckWorkloadIdentityAuth: client disconnected, no JWT received");
 		return STATUS_EOF;		/* client disconnected */
+	}
+	elog(DEBUG2, "CheckWorkloadIdentityAuth: JWT received, length=%zu", strlen(jwt));
 
 	/*
 	 * Look up the workload identity configuration row for this user in
@@ -57,9 +64,10 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 	 * MyDatabaseId is set. While the relcache is pre-loaded for shared
 	 * catalogs, syscache initialization appears to have issues at this stage.
 	 */
-	elog(DEBUG2, "auth-workload-identity: looking up user %s", port->user_name);
+	elog(LOG, "CheckWorkloadIdentityAuth: looking up configuration for user=%s", port->user_name);
 
 	namestrcpy(&username, port->user_name);
+	elog(DEBUG2, "CheckWorkloadIdentityAuth: opening pg_workload_identities table");
 
 	{
 		Relation	rel;
@@ -69,6 +77,7 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 
 		rel = table_open(WorkloadIdentityRelationId, AccessShareLock);
 		tupdesc = RelationGetDescr(rel);
+		elog(DEBUG2, "CheckWorkloadIdentityAuth: table opened, starting scan");
 
 		scan = table_beginscan_catalog(rel, 0, NULL);
 		while ((tmp_tuple = heap_getnext(scan, ForwardScanDirection)) != NULL)
@@ -77,6 +86,7 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 
 			if (namestrcmp(&form->username, NameStr(username)) == 0)
 			{
+				elog(LOG, "CheckWorkloadIdentityAuth: found configuration for user=%s", port->user_name);
 				/* Extract the values */
 				datum = heap_getattr(tmp_tuple, Anum_pg_workload_identities_subregex,
 									 tupdesc, &isnull);
@@ -93,15 +103,21 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 				if (!isnull)
 					audience_str = pstrdup(TextDatumGetCString(datum));
 
+				elog(DEBUG2, "CheckWorkloadIdentityAuth: extracted issuer=%s, audience=%s, subregex=%s",
+					 issuer_str ? issuer_str : "(null)",
+					 audience_str ? audience_str : "(null)",
+					 subregex_str ? subregex_str : "(null)");
 				break;
 			}
 		}
 		table_endscan(scan);
 		table_close(rel, AccessShareLock);
+		elog(DEBUG2, "CheckWorkloadIdentityAuth: table scan complete");
 	}
 
 	if (!issuer_str)
 	{
+		elog(LOG, "CheckWorkloadIdentityAuth: no configuration found for user=%s", port->user_name);
 		*logdetail = psprintf(
 			"No workload identity configuration found for user \"%s\"",
 			port->user_name);
@@ -110,15 +126,18 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 	}
 
 	/* Perform OIDC discovery to get the JWKS URI */
+	elog(LOG, "CheckWorkloadIdentityAuth: starting OIDC discovery for issuer=%s", issuer_str);
 	err = wid_oidc_discover(issuer_str, &oidc);
 	if (err != WID_OK)
 	{
+		elog(LOG, "CheckWorkloadIdentityAuth: OIDC discovery failed, err=%d", err);
 		*logdetail = psprintf(
 			"OIDC discovery failed for issuer \"%s\" (err=%d)",
 			issuer_str, err);
 		pfree(jwt);
 		return STATUS_ERROR;
 	}
+	elog(LOG, "CheckWorkloadIdentityAuth: OIDC discovery succeeded");
 
 	/*
 	 * wid_oidc_info_t owns its strings via strdup/free, so use strdup (not
@@ -127,16 +146,20 @@ CheckWorkloadIdentityAuth(Port *port, const char **logdetail)
 	oidc.audience = audience_str ? strdup(audience_str) : NULL;
 
 	/* Validate the JWT: signature, expiry, audience, subject regex */
+	elog(LOG, "CheckWorkloadIdentityAuth: starting JWT validation");
 	err = wid_validate_jwt(jwt, &oidc, subregex_str, NULL, 0);
+	elog(LOG, "CheckWorkloadIdentityAuth: JWT validation returned err=%d", err);
 	wid_oidc_info_free(&oidc);
 	pfree(jwt);
 
 	if (err == WID_OK)
 	{
+		elog(LOG, "CheckWorkloadIdentityAuth: authentication successful for user=%s", port->user_name);
 		result = STATUS_OK;
 	}
 	else
 	{
+		elog(LOG, "CheckWorkloadIdentityAuth: authentication failed for user=%s, err=%d", port->user_name, err);
 		*logdetail = psprintf(
 			"Workload identity token validation failed for user \"%s\" (err=%d)",
 			port->user_name, err);

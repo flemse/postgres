@@ -64,12 +64,15 @@ COPY . /usr/src/postgresql
 RUN set -eux; \
 	apk add --no-cache --virtual .build-deps \
 		$DOCKER_PG_LLVM_DEPS \
+		bash \
 		bison \
 		coreutils \
 		dpkg-dev dpkg \
 		flex \
-        libjwt \
-        jansson \
+		jansson-dev \
+		cmake \
+		wget \
+		unzip \
 		g++ \
 		gcc \
 		krb5-dev \
@@ -101,6 +104,19 @@ RUN set -eux; \
 # https://www.postgresql.org/docs/18/install-make.html#CONFIGURE-OPTION-WITH-LIBURING
 		liburing-dev \
 	; \
+	\
+# Build libjwt v3.3.2 from source to match macOS version
+	cd /tmp; \
+	wget https://github.com/benmcollins/libjwt/archive/refs/tags/v3.3.2.zip; \
+	unzip v3.3.2.zip; \
+	cd libjwt-3.3.2; \
+	mkdir build; \
+	cd build; \
+	cmake -DCMAKE_INSTALL_PREFIX=/usr/local ..; \
+	make -j "$(nproc)"; \
+	make install; \
+	cd /; \
+	rm -rf /tmp/libjwt-3.3.2 /tmp/v3.3.2.zip; \
 	\
 	cd /usr/src/postgresql; \
 # update "DEFAULT_PGSOCKET_DIR" to "/var/run/postgresql" (matching Debian)

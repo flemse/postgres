@@ -69,6 +69,8 @@ CREATE TABLE pg_workload_identities (
 2. **Add workload identity mappings**:
 
 ```sql
+SELECT pg_create_workload_identity('tester', 'devid\:pro-228','https://devid-issuer.novus-cloud-tools.prod.novus.legogroup.io', 'api://AzureADTokenExchange');
+
 INSERT INTO pg_workload_identities (username, subregex, issuer, audience)
 VALUES (
     'service_user',
@@ -78,11 +80,15 @@ VALUES (
 );
 ```
 
-3. **Update pg_hba.conf** to enable workload identity authentication:
+1. **Update pg_hba.conf** to enable workload identity authentication:
 
 ```
 # TYPE  DATABASE  USER  ADDRESS      METHOD
 host    all       all   0.0.0.0/0    workload_identity
+```
+
+```bash
+PGPASSWORD=$(lego devid token --product-id pro-228 | jq -r .token ) psql -U tester -h localhost -c "SELECT version();"
 ```
 
 ## Multi-Architecture Builds
